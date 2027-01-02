@@ -2,6 +2,11 @@ context:
   name: zfls
   version: "0.6.1"
   zfls_sha256: 84a71532e985f262aa3eebef0a1d4ccc52138728d5e5f0072b826a5f84562c6c
+  # the zig target for each platform; on macOS it includes the minimum
+  # macOS version, which the shell expands at build time
+  zig_target: '${{ {"linux-64": "x86_64-linux", "linux-aarch64": "aarch64-linux", "linux-ppc64le": "powerpc64le-linux", "osx-64": "x86_64-macos.${MACOSX_DEPLOYMENT_TARGET}", "osx-arm64": "aarch64-macos.${MACOSX_DEPLOYMENT_TARGET}", "win-64": "x86_64-windows", "win-arm64": "aarch64-windows"}[host_platform] }}'
+  # on win-64 also install the ifx kit (it is x86_64-only)
+  zig_steps: ${{ "bin ifx-kit" if host_platform == "win-64" else "bin" }}
 
 package:
   name: ${{ name }}
@@ -13,6 +18,23 @@ source:
 
 build:
   number: 0
+  script:
+    - if: unix
+      then:
+        - export ZIG_GLOBAL_CACHE_DIR="${SRC_DIR}/.zig-global-cache"
+        - export ZIG_LOCAL_CACHE_DIR="${SRC_DIR}/.zig-cache"
+        - zig build ${{ zig_steps }} -Dtarget="${{ zig_target }}" -Doptimize=safe --prefix "$PREFIX"
+        # installed next to the binary, it makes zfls report a release
+        # candidate version; a released zfls reports the plain one
+        - rm "$PREFIX/bin/zfls.prerelease"
+      else:
+        - set "ZIG_GLOBAL_CACHE_DIR=%SRC_DIR%\.zig-global-cache"
+        - set "ZIG_LOCAL_CACHE_DIR=%SRC_DIR%\.zig-cache"
+        - call zig build ${{ zig_steps }} -Dtarget=${{ zig_target }} -Doptimize=safe --prefix "%LIBRARY_PREFIX%"
+        - if errorlevel 1 exit 1
+        # zfls.pdb is zfls.exe's debug info, far larger than the executable
+        - del "%LIBRARY_BIN%\zfls.prerelease" "%LIBRARY_BIN%\zfls.pdb"
+        - if errorlevel 1 exit 1
 
 requirements:
   build:
@@ -27,7 +49,7 @@ tests:
       bin:
         - zfls
       files:
-        - if: target_platform == "win-64"
+        - if: host_platform == "win-64"
           then: Library/lib/ifx/zfls_ifx_shim.obj
   - script:
       - zfls --help
@@ -49,7 +71,7 @@ about:
     dependency-free re-implementation of fortls with the same features and
     command-line options. It provides completion, hover, go to definition,
     references, rename, signature help and diagnostics for Fortran code.
-  license: ${{ "MIT AND MIT-0" if target_platform == "win-64" else "MIT" }}
+  license: ${{ "MIT AND MIT-0" if host_platform == "win-64" else "MIT" }}
   license_file:
     - LICENSE
     - vendor/rstd/LICENSE
@@ -57,7 +79,7 @@ about:
     - if: win
       then: vendor/rstd/vendor/zigwin32/LICENSE
     # the ifx kit's startup code is MIT-0; its license is in the file header
-    - if: target_platform == "win-64"
+    - if: host_platform == "win-64"
       then: src/ifxkit/shim.zig
 
 extra:
