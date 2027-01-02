@@ -4,7 +4,7 @@ context:
   zfls_sha256: 84a71532e985f262aa3eebef0a1d4ccc52138728d5e5f0072b826a5f84562c6c
   # the zig target for each platform; on macOS it includes the minimum
   # macOS version, which the shell expands at build time
-  zig_target: '${{ {"linux-64": "x86_64-linux", "linux-aarch64": "aarch64-linux", "linux-ppc64le": "powerpc64le-linux", "osx-64": "x86_64-macos.${MACOSX_DEPLOYMENT_TARGET}", "osx-arm64": "aarch64-macos.${MACOSX_DEPLOYMENT_TARGET}", "win-64": "x86_64-windows", "win-arm64": "aarch64-windows"}[host_platform] }}'
+  zig_target: ${{ "x86_64-linux" if host_platform == "linux-64" else "aarch64-linux" if host_platform == "linux-aarch64" else "powerpc64le-linux" if host_platform == "linux-ppc64le" else "x86_64-macos.${MACOSX_DEPLOYMENT_TARGET}" if host_platform == "osx-64" else "aarch64-macos.${MACOSX_DEPLOYMENT_TARGET}" if host_platform == "osx-arm64" else "x86_64-windows" if host_platform == "win-64" else "aarch64-windows" }}
   # on win-64 also install the ifx kit (it is x86_64-only)
   zig_steps: ${{ "bin ifx-kit" if host_platform == "win-64" else "bin" }}
 
