@@ -1,0 +1,3 @@
+# zfls needs zig 0.17.1 or later; the global pinning has 0.17.0
+zig_compiler_version:
+  - 0.17.1
