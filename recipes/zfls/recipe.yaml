@@ -29,8 +29,10 @@ build:
         - '"%ZIG%" build ${{ zig_steps }} -Dtarget=${{ zig_target }} -Doptimize=safe --prefix "%LIBRARY_PREFIX%"'
         - if errorlevel 1 exit 1
         # zfls.pdb is zfls.exe's debug info, far larger than the executable
-        - del "%LIBRARY_BIN%\zfls.prerelease" "%LIBRARY_BIN%\zfls.pdb"
-        - if errorlevel 1 exit 1
+        - if exist "%LIBRARY_BIN%\zfls.prerelease" del "%LIBRARY_BIN%\zfls.prerelease"
+        - if exist "%LIBRARY_BIN%\zfls.pdb" del "%LIBRARY_BIN%\zfls.pdb"
+        - if exist "%LIBRARY_BIN%\zfls.prerelease" exit 1
+        - if exist "%LIBRARY_BIN%\zfls.pdb" exit 1
 
 requirements:
   build:
@@ -59,7 +61,10 @@ tests:
       # a released zfls reports exactly its version
       - if: unix
         then: test "$(zfls --version)" = "${{ version }}"
-        else: for /f "delims=" %%v in ('zfls --version') do if not "%%v"=="${{ version }}" exit 1
+        else:
+          - set "ZFLS_VERSION="
+          - for /f "delims=" %%v in ('zfls --version') do set "ZFLS_VERSION=%%v"
+          - if not "%ZFLS_VERSION%"=="${{ version }}" exit 1
       # the debug info is not shipped
       - if: win
         then: if exist "%LIBRARY_BIN%\zfls.pdb" exit 1
