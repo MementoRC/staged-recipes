@@ -21,15 +21,11 @@ build:
   script:
     - if: unix
       then:
-        - export ZIG_GLOBAL_CACHE_DIR="${SRC_DIR}/.zig-global-cache"
-        - export ZIG_LOCAL_CACHE_DIR="${SRC_DIR}/.zig-cache"
         - '"$ZIG" build ${{ zig_steps }} -Dtarget="${{ zig_target }}" -Doptimize=safe --prefix "$PREFIX"'
         # installed next to the binary, it makes zfls report a release
         # candidate version; a released zfls reports the plain one
         - rm "$PREFIX/bin/zfls.prerelease"
       else:
-        - set "ZIG_GLOBAL_CACHE_DIR=%SRC_DIR%\.zig-global-cache"
-        - set "ZIG_LOCAL_CACHE_DIR=%SRC_DIR%\.zig-cache"
         - '"%ZIG%" build ${{ zig_steps }} -Dtarget=${{ zig_target }} -Doptimize=safe --prefix "%LIBRARY_PREFIX%"'
         - if errorlevel 1 exit 1
         # zfls.pdb is zfls.exe's debug info, far larger than the executable
