@@ -26,6 +26,9 @@ tests:
   - package_contents:
       bin:
         - zfls
+      files:
+        - if: target_platform == "win-64"
+          then: Library/lib/ifx/zfls_ifx_shim.obj
   - script:
       - zfls --help
       - zfls --version
@@ -43,13 +46,16 @@ about:
     dependency-free re-implementation of fortls with the same features and
     command-line options. It provides completion, hover, go to definition,
     references, rename, signature help and diagnostics for Fortran code.
-  license: MIT
+  license: ${{ "MIT AND MIT-0" if target_platform == "win-64" else "MIT" }}
   license_file:
     - LICENSE
     - vendor/rstd/LICENSE
     - vendor/M_intrinsics/LICENSE
     - if: win
       then: vendor/rstd/vendor/zigwin32/LICENSE
+    # the ifx kit's startup code is MIT-0; its license is in the file header
+    - if: target_platform == "win-64"
+      then: src/ifxkit/shim.zig
 
 extra:
   recipe-maintainers:
