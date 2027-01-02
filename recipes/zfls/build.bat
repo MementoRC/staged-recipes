@@ -27,3 +27,8 @@ if "%target_platform%"=="win-64" (
 :: version; a released zfls reports the plain one
 del "%LIBRARY_BIN%\zfls.prerelease"
 if errorlevel 1 exit 1
+
+:: zig installs the debug info of zfls.exe next to it; it is far larger than
+:: the executable and is not needed to run zfls
+del "%LIBRARY_BIN%\zfls.pdb"
+if errorlevel 1 exit 1
